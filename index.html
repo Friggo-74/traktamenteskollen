@@ -684,8 +684,8 @@ function compute(){
     const half = utr ? r2(full/2) : (per===1 ? R.halv : Math.round(full/2));
 
     let kind = "hel";
-    if(typ==="avresa") kind = depMin <= 720 ? "hel" : "halv";
-    else if(typ==="hemresa") kind = retMin >= 1140 ? "hel" : "halv";
+    if(typ==="avresa") kind = depMin < 720 ? "hel" : "halv";
+    else if(typ==="hemresa") kind = retMin > 1140 ? "hel" : "halv";
     else if(typ==="ledigHemma") kind = "ingen";
     if(kind==="hel" && travelHome && st.fredagFore19) kind = "halv";
     if(kind==="hel" && travelBack && !st.mandagFore12) kind = "halv";
@@ -813,7 +813,7 @@ function render(){
 
   $("msgs").innerHTML = msgs.map(x => `<div class="msg ${x.t==="err"?"err":x.t==="info"?"info":""}">${x.m}</div>`).join("");
   $("hint-period").textContent = st.omfang==="hela"
-    ? "Avresa senast 12.00 ger heldag, hemkomst från 19.00 ger heldag. Övriga tider ger halvdag."
+    ? (bygg ? "Byggavtalets ersättning: hel dag vid avresa senast 12.00 eller hemkomst tidigast 19.00. Skattefritt: hel dag vid avresa före 12.00 eller hemkomst efter 19.00." : "Avresa före 12.00 eller hemkomst efter 19.00 ger hel dag. Övriga tider ger halv dag.")
     : "Används för att kontrollera t.ex. en lönemånad mitt i en lång förrättning. Tremånaders- och 90-dagarsgränserna räknas från förrättningens start.";
 
   last = {res, sum};
