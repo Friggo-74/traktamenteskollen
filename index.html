@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Traktamenteskollen – räkna traktamente 2026 enligt Skatteverket och Byggavtalet</title>
-<meta name="description" content="Gratis traktamentskalkylator för 2026. Räkna ut skattefritt och skattepliktigt traktamente i Sverige och utomlands (normalbelopp för alla länder) enligt Skatteverket eller Byggavtalet, med måltidsavdrag, långa förrättningar samt Byggavtalets förrättningstillägg och hemmahelg.">
+<title>Räkna ut traktamente | Traktamenteskollen</title>
+<meta name="description" content="Räkna ut traktamente i Sverige och utomlands. Gratis kalkylator för skattefritt traktamente, halvdag, nattraktamente och förrättningstillägg enligt Byggavtalet.">
 <link rel="canonical" href="https://traktamenteskollen.se/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#1c4f7a">
@@ -12,7 +12,7 @@
 <meta property="og:locale" content="sv_SE">
 <meta property="og:site_name" content="Traktamenteskollen">
 <meta property="og:url" content="https://traktamenteskollen.se/">
-<meta property="og:title" content="Traktamenteskollen – räkna traktamente 2026">
+<meta property="og:title" content="Räkna ut traktamente | Traktamenteskollen">
 <meta property="og:description" content="Se direkt vad som är skattefritt och skattepliktigt. Skatteverkets normalbelopp och Byggavtalet med förrättningstillägg och hemmahelg.">
 <meta property="og:image" content="https://traktamenteskollen.se/og.png">
 <meta property="og:image:width" content="1200">
@@ -93,8 +93,8 @@ body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body);margin:0}
 .wrap{max-width:1200px;margin:0 auto;padding-inline:20px;padding-block:28px 96px}
 h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
 h1{font-size:30px;font-weight:800}
-h1.logo{margin:0 0 8px;line-height:0}
-h1.logo img{height:64px;width:auto;max-width:100%}
+.logo{margin:0 0 8px;line-height:0}
+.logo img{height:64px;width:auto;max-width:100%}
 .logo-l{display:var(--logo-light)} .logo-d{display:var(--logo-dark)}
 h2{font-size:17px;font-weight:700}
 h3{font-size:14px;font-weight:700}
@@ -268,7 +268,7 @@ input.landin[aria-invalid="true"]{border-color:var(--err)}
 @media (max-width:480px){
   .wrap{padding-inline:16px}
   h1{font-size:25px}
-  h1.logo img{height:44px}
+  .logo img{height:44px}
   .step,.sum-card,.section > .panel{padding:16px}
   .total .big{font-size:27px}
 }
@@ -280,8 +280,9 @@ input.landin[aria-invalid="true"]{border-color:var(--err)}
 <div class="wrap">
   <header class="top">
     <div>
-      <h1 class="logo"><img class="logo-l" src="logo-light.png" alt="Traktamenteskollen" width="662" height="128"><img class="logo-d" src="logo-dark.png" alt="Traktamenteskollen" width="662" height="128"></h1>
-      <p>Räkna fram och kontrollera traktamente 2026 enligt Skatteverket eller Byggavtalet. Du ser direkt vad som är skattefritt och vad som blir skattepliktig lön.</p>
+      <div class="logo"><img class="logo-l" src="logo-light.png" alt="Traktamenteskollen" width="662" height="128"><img class="logo-d" src="logo-dark.png" alt="Traktamenteskollen" width="662" height="128"></div>
+      <h1 class="calculator-title">Räkna ut traktamente</h1>
+      <p>Gratis traktamentekalkylator för Sverige och utlandet. Räkna ut vad som är skattefritt och vad som blir lön enligt Skatteverket eller Byggavtalet. Beloppen i verktyget gäller 2025 och 2026.</p>
     </div>
     <div class="head-actions">
     <div class="seg" role="group" aria-label="Regelverk">
@@ -476,6 +477,7 @@ input.landin[aria-invalid="true"]{border-color:var(--err)}
   <section class="section" id="fragor">
     <div class="panel faq">
       <h2>Vanliga frågor om traktamente</h2>
+      <p>Jobbar du inom bygg? Se vår <a href="/traktamente-byggavtalet/">guide till traktamente och förrättningstillägg enligt Byggavtalet</a>, med räkneexempel för eget boende och hemmahelg.</p>
       <details>
         <summary><h3>Hur mycket är skattefritt traktamente 2026?</h3></summary>
         <p>För tjänsteresor inom Sverige 2026 är det skattefria traktamentet 300 kr för hel dag, 150 kr för halv dag och 150 kr i nattraktamente om du ordnar logi själv. Efter tre månader på samma ort sänks heldagen till 210 kr och efter två år till 150 kr. Nattraktamentet sänks inte.</p>
@@ -1202,6 +1204,10 @@ $("exportXlsx").addEventListener("click", async () => {
   setTimeout(() => { btn.textContent = label; btn.disabled = !(last && last.res.rows.length); }, 1800);
 });
 
+if(new URLSearchParams(location.search).get("regel")==="bygg"){
+  st.regel = "bygg";
+  if(!st.datesEdited) Object.assign(st, defaultDates("bygg"));
+}
 fill();
 render();
 })();
