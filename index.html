@@ -42,7 +42,7 @@
         { "@type": "Question", "name": "Hur mycket är skattefritt traktamente 2026?",
           "acceptedAnswer": { "@type": "Answer", "text": "För tjänsteresor inom Sverige 2026 är det skattefria traktamentet 300 kr för hel dag, 150 kr för halv dag och 150 kr i nattraktamente om du ordnar logi själv. Efter tre månader på samma ort sänks heldagen till 210 kr och efter två år till 150 kr." } },
         { "@type": "Question", "name": "Hur mycket är traktamentet utomlands 2026?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Vid utrikes tjänsteresa gäller Skatteverkets normalbelopp för landet där du tillbringat längst tid under dagen (06–24). År 2026 är det till exempel 760 kr i Tyskland, 1 054 kr i Norge och 1 049 kr i USA per hel dag. Halvdag och nattraktamente är halva normalbeloppet." } },
+          "acceptedAnswer": { "@type": "Answer", "text": "Vid utrikes tjänsteresa gäller Skatteverkets normalbelopp för landet där du tillbringat längst tid under dagen (06–24). År 2026 är det till exempel 760 kr i Tyskland, 1 054 kr i Norge och 1 049 kr i USA per hel dag. Halvdag under de första tre månaderna och nattraktamente är halva normalbeloppet." } },
         { "@type": "Question", "name": "Hur mycket är traktamentet enligt Byggavtalet 2026?",
           "acceptedAnswer": { "@type": "Answer", "text": "Byggavtalet betalar 450 kr per dag inklusive kost och logi från 1 januari 2026 (435 kr under 2025). Beloppet minskas med 35 procent om arbetsgivaren står för logi och med 55 procent vid fri kost." } },
         { "@type": "Question", "name": "Vad är förrättningstillägg?",
@@ -484,7 +484,7 @@ input.landin[aria-invalid="true"]{border-color:var(--err)}
       </details>
       <details>
         <summary><h3>Hur mycket är traktamentet utomlands 2026?</h3></summary>
-        <p>Vid utrikes tjänsteresa gäller Skatteverkets normalbelopp för landet där du tillbringat längst tid under dagen (06–24). År 2026 är det till exempel 760 kr i Tyskland, 1 054 kr i Norge och 1 049 kr i USA per hel dag. Halvdag och nattraktamente är halva normalbeloppet. Tillbringar du mest tid i Sverige på avrese- eller hemresedagen gäller svenska belopp.</p>
+        <p>Vid utrikes tjänsteresa gäller Skatteverkets normalbelopp för landet där du tillbringat längst tid under dagen (06–24). År 2026 är det till exempel 760 kr i Tyskland, 1 054 kr i Norge och 1 049 kr i USA per hel dag. Halvdag under de första tre månaderna och nattraktamente är halva normalbeloppet. Tillbringar du mest tid i Sverige på avrese- eller hemresedagen gäller svenska belopp.</p>
       </details>
       <details>
         <summary><h3>Hur mycket är traktamentet enligt Byggavtalet 2026?</h3></summary>
@@ -683,7 +683,7 @@ function compute(){
     const factor = per===1 ? 1 : (per===2 ? .7 : .5);
     const N = utr ? normFor(land, y) : 0;
     const full = utr ? N*factor : R.hel*factor;
-    const half = utr ? r2(full/2) : (per===1 ? R.halv : Math.round(full/2));
+    const half = per > 1 ? 0 : (utr ? r2(N/2) : R.halv);
 
     let kind = "hel";
     if(typ==="avresa") kind = depMin < 720 ? "hel" : "halv";
@@ -691,6 +691,7 @@ function compute(){
     else if(typ==="ledigHemma") kind = "ingen";
     if(kind==="hel" && travelHome && st.fredagFore19) kind = "halv";
     if(kind==="hel" && travelBack && !st.mandagFore12) kind = "halv";
+    const noTaxFreeHalf = kind==="halv" && per>1;
     const dagBelopp = kind==="hel" ? full : kind==="halv" ? half : 0;
 
     // Måltider
@@ -743,7 +744,8 @@ function compute(){
 
     // Förklaring till skattepliktig del
     let why = "";
-    if(taxable > 0){
+    if(noTaxFreeHalf) why = "Inget skattefritt dagtraktamente för halvdag efter tre månader.";
+    else if(taxable > 0){
       if(typ==="ledigHemma") why = "Du är hemma. Traktamente för lediga dagar hemma är inte skattefritt.";
       else if(typ==="hemresa" && st.logi==="egen") why = "Ingen övernattning. Logidelen (nattraktamentet) blir skattepliktig.";
       else if(travelHome) why = "Du reser hem. Ingen natt på orten, så logidelen blir skattepliktig" + (kind==="halv" ? " och bara halvdag är skattefri." : ".");
@@ -753,7 +755,7 @@ function compute(){
       else why = "Utbetalt belopp är högre än det skattefria.";
     }
 
-    rows.push({land,utr,N,why,t,s,typ,kind,per,factor,night,travelHome,travelBack,mf,ml,mm,red,dagBelopp,tfDag,tfNatt,paid,taxFree,taxable,till,tillPct,worked,kost,capped,rightEnded,ledigIdx,
+    rows.push({land,utr,N,why,t,s,typ,kind,per,factor,noTaxFreeHalf,night,travelHome,travelBack,mf,ml,mm,red,dagBelopp,tfDag,tfNatt,paid,taxFree,taxable,till,tillPct,worked,kost,capped,rightEnded,ledigIdx,
       canEditType: !(typ==="avresa"||typ==="hemresa")});
   }
 
@@ -761,7 +763,7 @@ function compute(){
   if(yearFallback) msgs.push({t:"warn", m:`Belopp för ${yearFallback} är inte fastställda. ${YEARS[YEARS.length-1]} års belopp används.`});
   if(bygg && rows.some(r=>r.rightEnded)) msgs.push({t:"warn", m:"Perioden passerar två år på samma förrättningsort. Traktamente och förrättningstillägg upphör om ingen förlängning är avtalad."});
   if(rows.some(r=>r.capped)) msgs.push({t:"info", m:"Lediga dagar utöver två i följd ger inget traktamente enligt Byggavtalet §6 2.8."});
-  if(rows.some(r=>r.per===2) && !rows.some(r=>r.per===1)) msgs.push({t:"info", m:"Hela perioden ligger efter tre månader: skattefritt dagtraktamente är 70 %."});
+  if(rows.some(r=>r.per===2) && !rows.some(r=>r.per===1)) msgs.push({t:"info", m:"Hela perioden ligger efter tre månader: heldag ger 70 % och halvdag inget skattefritt dagtraktamente."});
   if(bygg && st.logi==="egen" && st.tillaggRatt && rows.some(r => (r.typ==="avresa" || r.typ==="hemresa") && st.over[r.s]?.arbete === undefined)) msgs.push({t:"info", m:"Har du arbetat på avrese- eller hemresedagen? Markera Arbete i Dag för dag för att räkna med förrättningstillägg. Enbart resa ger inget tillägg (§6 punkt 2.5)."});
   if(bygg && st.logi==="egen" && !st.tillaggRatt) msgs.push({t:"info", m:"Förrättningstillägg räknas inte med."});
   return {rows, msgs, forr, whole, bygg, utland, t3m, t2y, start, end, endsHome};
@@ -788,7 +790,7 @@ function render(){
   ["sverige","utland"].forEach(k => $("rm-"+k).setAttribute("aria-pressed", String(st.resmal===k)));
   if(utl){
     const y = new Date().getFullYear(), uy = utlYear(y), N = normFor(st.land, uy);
-    $("land-info").textContent = `Normalbelopp ${uy}: ${kr(N)} heldag, ${kr(N/2)} halvdag och ${kr(N/2)} nattraktamente.`;
+    $("land-info").textContent = `Normalbelopp ${uy}: ${kr(N)} heldag, ${kr(N/2)} halvdag före tremånadersgränsen och ${kr(N/2)} nattraktamente.`;
   }
   // Numrera synliga steg i ordning
   [...document.querySelectorAll("#form > .step")].filter(s => !s.hidden).forEach((s,i) => { s.querySelector(".step-no").textContent = i+1; });
@@ -832,8 +834,8 @@ function renderMilestones(res){
   const f = res.forr, last = res.rows.length ? res.rows[res.rows.length-1].t : D(f);
   const items = [["Dag 1", f]];
   if(res.bygg) items.push(["Dag 91: förrättningstillägg 20 %", S(D(f)+90*DAY)]);
-  items.push(["3 månader: skattefritt 70 %", addMonths(f,3)]);
-  items.push([res.bygg ? "2 år: traktamentsrätten upphör" : "2 år: skattefritt 50 %", addMonths(f,24)]);
+  items.push(["3 månader: heldag 70 %, halvdag 0 kr", addMonths(f,3)]);
+  items.push([res.bygg ? "2 år: traktamentsrätten upphör" : "2 år: heldag 50 %, halvdag 0 kr", addMonths(f,24)]);
   items.sort((a,b)=>D(a[1])-D(b[1]));
   $("milestones").innerHTML = items.map(([l,d]) => `<div class="${D(d) > last ? "past" : ""}"><span>${l}</span><span class="num">${fmtDate(d)}</span></div>`).join("")
     + `<p class="hint" style="margin-top:4px">Grått = efter vald period. ${res.bygg ? "Hemmahelger bryter inte förrättningen." : "Resor hem över helgen bryter inte tremånadersperioden."}</p>`;
@@ -882,8 +884,8 @@ function renderDays(res){
     const chips = [];
     if(r.kind==="hel") chips.push(`<span class="chip">Heldag</span>`); else if(r.kind==="halv") chips.push(`<span class="chip">Halvdag</span>`);
     if(r.night) chips.push(`<span class="chip">+ natt</span>`);
-    if(r.per===2 && r.kind!=="ingen") chips.push(`<span class="chip p2">70 %</span>`);
-    if(r.per===3 && r.kind!=="ingen") chips.push(`<span class="chip p3">50 %</span>`);
+    if(r.per===2 && r.kind==="hel") chips.push(`<span class="chip p2">70 %</span>`);
+    if(r.per===3 && r.kind==="hel") chips.push(`<span class="chip p3">50 %</span>`);
     if(r.red) chips.push(`<span class="chip">−${kr(r.red)} mat</span>`);
     if(r.travelHome) chips.push(`<span class="chip">Hemresa</span>`);
     if(r.travelBack) chips.push(`<span class="chip">Återresa</span>`);
@@ -911,7 +913,7 @@ function renderRules(){
   const skvHtml = `<div><h3>Skattefria belopp ${y} (${y-1})</h3><ul>
     <li>Heldag <b class="num">${R.hel} kr</b> (${P.hel}) · halvdag <span class="num">${R.halv} kr</span> (${P.halv})</li>
     <li>Nattraktamente <span class="num">${R.natt} kr</span> (${P.natt}), bara om du ordnar logi själv. Minskas inte vid lång resa.</li>
-    <li>Efter 3 månader: <span class="num">${R.hel*.7} kr</span> (70 %). Efter 2 år: <span class="num">${R.hel*.5} kr</span> (50 %).</li>
+    <li>Heldag efter 3 månader: <span class="num">${R.hel*.7} kr</span> (70 %). Heldag efter 2 år: <span class="num">${R.hel*.5} kr</span> (50 %).</li>
     <li>Kräver övernattning och mer än 50 km från både bostad och arbetsplats.</li>
     <li>Det som betalas ut över det skattefria är lön.</li></ul></div>`;
   const mealHtml = `<div><h3>Måltider ${y}</h3><ul>
@@ -921,11 +923,11 @@ function renderRules(){
   const assump = `<div><h3>Antaganden</h3><ul>
     ${bygg ? "<li>Hemmahelg: dagen du reser hem ger ingen natt, dagarna hemma ger inget skattefritt. Byggavtalets två traktamenten för helgen blir då skattepliktiga.</li>" : "<li>Dagar du markerar som hemma räknas inte som tjänsteresa och ger inget traktamente.</li>"}
     <li>Hemresedagen: Byggavtalet betalar hela beloppet inkl. logi, men utan övernattning är nattraktamentet inte skattefritt. Den delen blir lön.</li>
-    <li>Halvdag efter tre månader räknas som hälften av det reducerade heldagsbeloppet.</li>
+    <li>Efter tre månader ger en halvdag inget skattefritt dagtraktamente, i Sverige eller utomlands. Nattraktamente prövas separat.</li>
     <li>Belopp väljs efter kalenderår dag för dag.</li></ul></div>`;
   const uy = UTL_YEARS[UTL_YEARS.length-1];
   const utlHtml = `<div><h3>Utlandsresor ${uy}</h3><ul>
-    <li>Heldag: landets normalbelopp, t.ex. Tyskland <span class="num">${UTLAND[uy]["Tyskland"]} kr</span>, Norge <span class="num">${UTLAND[uy]["Norge"]} kr</span>, USA <span class="num">${UTLAND[uy]["USA"]} kr</span>. Halvdag och nattraktamente: halva normalbeloppet.</li>
+    <li>Heldag: landets normalbelopp, t.ex. Tyskland <span class="num">${UTLAND[uy]["Tyskland"]} kr</span>, Norge <span class="num">${UTLAND[uy]["Norge"]} kr</span>, USA <span class="num">${UTLAND[uy]["USA"]} kr</span>. Halvdag under de första tre månaderna och nattraktamente: halva normalbeloppet.</li>
     <li>Landet där du varit längst tid 06–24 gäller. Restid med flyg och båt räknas inte.</li>
     <li>Avrese- och hemresedag som mest tillbringas i Sverige: svenska belopp.</li>
     <li>Fri kost: frukost −15 %, lunch eller middag −35 %, båda −70 %, alla tre −85 %.</li>
@@ -1104,7 +1106,7 @@ function buildPrint(){
     + `</tbody><tfoot><tr><td>Summa kontant</td><td></td><td class="money">${kr(tot.paid)}</td><td class="money">${kr(tot.free)}</td><td class="money">${kr(tot.tax)}</td></tr></tfoot></table>`;
   h += `<h2>Dag för dag</h2><table><thead><tr><th>Datum</th><th>Dagtyp</th>${res.utland?"<th>Land</th>":""}<th>Grund</th><th>Mat</th>${bygg?"<th>Arb.</th>":""}<th class="r">Utbetalt</th><th class="r">Skattefritt</th><th class="r">Skattepl.</th>${bygg?'<th class="r">Tillägg</th>':""}</tr></thead><tbody>`
     + res.rows.map(r=>{
-        const grund = [kindLabel(r.kind), r.night?"+ natt":"", r.per===2?"70 %":r.per===3?"50 %":""].filter(Boolean).join(" ");
+        const grund = [kindLabel(r.kind), r.night?"+ natt":"", r.kind==="hel" ? (r.per===2?"70 %":r.per===3?"50 %":"") : ""].filter(Boolean).join(" ");
         const mat = [r.mf&&"F", r.ml&&"L", r.mm&&"M"].filter(Boolean).join(" ") || "–";
         return `<tr><td>${fmtDay(r.t)}</td><td>${typeLabel(r.typ)}</td>${res.utland?`<td>${esc(r.land)}</td>`:""}<td>${grund}</td><td>${mat}</td>${bygg?`<td>${r.worked?"Ja":"–"}</td>`:""}<td class="money">${kr(r.paid)}</td><td class="money">${kr(r.taxFree)}</td><td class="money">${kr(r.taxable)}</td>${bygg?`<td class="money">${r.till?kr(r.till):"–"}</td>`:""}</tr>`
           + (r.why ? `<tr class="pr-why"><td></td><td class="wrap" colspan="${(bygg?8:6)+(res.utland?1:0)}">${esc(r.why)}</td></tr>` : "");
@@ -1164,7 +1166,7 @@ function buildWorkbook(XLSX){
     ...(bygg?["Arbete"]:[]), "Utbetalt (kr)","Skattefritt (kr)","Skattepliktigt (kr)", ...(bygg?["Förrättningstillägg (kr)","Tillägg %"]:[]), "Kostförmån (kr)","Förklaring"];
   const d = [head, ...res.rows.map(r => [
     r.s, WD[new Date(r.t).getUTCDay()], typeLabel(r.typ), ...(res.utland?[r.land, r.utr ? r.N : null]:[]), kindLabel(r.kind), r.night?"Ja":"Nej",
-    r.kind==="ingen" ? "–" : (r.per===1?"100 %":r.per===2?"70 %":"50 %"),
+    r.kind==="ingen" ? "–" : r.noTaxFreeHalf ? "0 % (dag)" : (r.per===1?"100 %":r.per===2?"70 %":"50 %"),
     r.mf?"Ja":null, r.ml?"Ja":null, r.mm?"Ja":null, r.red,
     ...(bygg?[r.worked?"Ja":null]:[]),
     r2(r.paid), r2(r.taxFree), r2(r.taxable),
